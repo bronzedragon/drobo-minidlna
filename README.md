@@ -1,53 +1,27 @@
-# minidlna
+# MiniDLNA for DroboFS
 
-This is a set of scripts to package a DroboApp from scratch, i.e., download sources, unpackage, compile, install, and package in a TGZ file. The `master` branch contains the Drobo5N version, the `drobofs` branch contains the DroboFS version.
+Community-maintained continuation of the original DroboPorts MiniDLNA DroboApp. The target is ReadyMedia (MiniDLNA) 1.3.3 on legacy DroboFS, with configurable DLNA server icons.
 
-## I just want to install the DroboApp, what do I do?
+**Status:** development; the imported source still builds MiniDLNA 1.1.4. No new installable release or hardware compatibility claim is made yet.
 
-Check the [releases](https://github.com/droboports/minidlna/releases) page. If there are no releases available, then you have to compile.
+## Target
 
-## How to compile
+- DroboFS, ARMv5TE / ARM926EJ-S, software floating point.
+- Legacy Linux 2.6.22.18 and the original firmware userspace ABI (verify on hardware).
+- Compiler prefix: `arm-none-linux-gnueabi`.
+- Installation directory: `/mnt/DroboFS/Shares/DroboApps/minidlna`.
+- Keep existing media configuration and custom artwork across upgrades; no automatic destructive database operations.
 
-First make sure that you have a [working cross-compiling VM](https://github.com/droboports/droboports.github.io/wiki/Setting-up-a-VM).
+## Source provenance
 
-Log in the VM, pick a temporary folder (e.g., `~/build`), and then do:
+Original repository: [droboports/minidlna](https://github.com/droboports/minidlna), branch `drobofs`, commit [c5dfae1](https://github.com/droboports/minidlna/commit/c5dfae122307b83e8e3b2fcd599c5fc06d8d7b31). The `upstream/drobofs` branch in this repository records a verified snapshot, not the original commit history. Its Git tree SHA is `7293b0ab63527d009eab3eeebb2e3ef9a9287bf0`. See [original README](https://github.com/bronzedragon/drobo-minidlna/blob/upstream/drobofs/README.md).
 
-```
-git clone https://github.com/droboports/minidlna.git
-cd minidlna
-./build.sh
-```
+## Build status
 
-Each invocation creates a log file with all the generated output.
+The original scripts are retained on main for now. They require a compatible DroboFS cross-toolchain, not a generic modern ARM hard-float compiler. Some legacy URLs and dependencies need repair. The legacy build derives the application name from the checkout directory: until fixed, clone into a directory named `minidlna` rather than `drobo-minidlna`. Run builds only in an isolated Linux VM/container, never against a mounted live DroboApps directory.
 
-* `./build.sh distclean` removes everything, including downloaded files.
-* `./build.sh clean` removes everything but downloaded files.
-* `./build.sh package` repackages the DroboApp, without recompiling.
+See [ROADMAP.md](ROADMAP.md) for acceptance gates and planned work.
 
-## Sources
+## License
 
-* zlib: http://zlib.net/
-* libuuid: http://e2fsprogs.sourceforge.net/
-* sqlite: http://www.sqlite.org/
-* libexif: http://libexif.sourceforge.net/
-* libjpeg: http://www.ijg.org/
-* libid3tag: http://www.underbit.com/products/mad/
-* libogg: http://www.xiph.org/ogg/
-* libvorbis: http://xiph.org/vorbis/
-* libflac: http://flac.sourceforge.net/
-* ffmpeg: http://www.ffmpeg.org/
-* minidlna: http://sourceforge.net/projects/minidlna/
-
-## Help support the apps
-
-If you like the repositories, or are using any of the apps from this site, please consider becoming a patreon or making a donation to support our efforts.
-
-[![Patreon](http://www.patreon.com/images/logo_emblem.png)](http://www.patreon.com/Droboports)
-
-[![Paypal](https://www.paypal.com/en_US/i/btn/btn_donate_LG.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=KYFBRYLKSGNKA)
-
-[![Flattr](https://api.flattr.com/button/flattr-badge-large.png)](http://flattr.com/thing/177640/DroboPorts)
-
-<sub>**Disclaimer**</sub>
-
-<sub><sub>Drobo, DroboShare, Drobo FS, Drobo 5N, DRI and all related trademarks are the property of [Data Robotics, Inc](http://www.drobo.com/). This site is not affiliated, endorsed or supported by DRI in any way. The use of information and software provided on this website may be used at your own risk. The information and software available on this website are provided as-is without any warranty or guarantee. By visiting this website you agree that: (1) We take no liability under any circumstance or legal theory for any DroboApp, software, error, omissions, loss of data or damage of any kind related to your use or exposure to any information provided on this site; (2) All software are made “AS AVAILABLE” and “AS IS” without any warranty or guarantee. All express and implied warranties are disclaimed. Some states do not allow limitations of incidental or consequential damages or on how long an implied warranty lasts, so the above may not apply to you.</sub></sub>
+GPL-2.0; original license and attribution retained. Third-party libraries retain their respective licenses. This is an independent community project, not an official Drobo release.
