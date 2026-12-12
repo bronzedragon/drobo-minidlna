@@ -50,3 +50,6 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+*.tgz.sha256
+*.tgz.tmp

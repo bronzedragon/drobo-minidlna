@@ -5,9 +5,10 @@
 - [x] Import all original files and modes; verify exact upstream tree.
 - [x] Preserve a baseline branch and original GPL license.
 - [ ] Locate and validate ARMv5TE cross-toolchain and legacy kernel/userspace ABI.
-- [ ] Separate package identity (`minidlna`) from checkout directory and isolate build staging.
+- [x] Separate package identity (`minidlna`) from checkout directory and isolate build staging.
 - [ ] Pin dependency URLs and SHA-256 digests; restore historical source downloads.
-- [ ] Add shell checks and reproducible build CI.
+- [x] Add shell syntax/isolation checks and host-container CI definitions.
+- [ ] Validate actual cross-build and reproducibility in CI.
 - [ ] Produce and inspect original 1.1.4 TGZ; smoke-test on DroboFS.
 
 ## v1.3.3-drobo.2-alpha — MiniDLNA upgrade

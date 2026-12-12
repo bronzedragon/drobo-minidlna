@@ -1,0 +1,16 @@
+name: Build script checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate build scripts and isolation guards
+        run: bash tests/build-guards.sh
+      - name: Build amd64 host container (no legacy compiler bundled)
+        run: docker build --platform linux/amd64 -t drobo-minidlna-builder -f docker/Dockerfile .

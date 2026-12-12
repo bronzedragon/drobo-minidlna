@@ -18,7 +18,26 @@ Original repository: [droboports/minidlna](https://github.com/droboports/minidln
 
 ## Build status
 
-The original scripts are retained on main for now. They require a compatible DroboFS cross-toolchain, not a generic modern ARM hard-float compiler. Some legacy URLs and dependencies need repair. The legacy build derives the application name from the checkout directory: until fixed, clone into a directory named `minidlna` rather than `drobo-minidlna`. Run builds only in an isolated Linux VM/container, never against a mounted live DroboApps directory.
+The build now stages under `target/stage/minidlna` and always names the package `minidlna.tgz`. Build on a local filesystem in an isolated Linux VM/container, never on a mounted NAS.
+
+Supply the original DroboFS SDK/toolchain (not the 5N or modern hard-float SDK) and validate it:
+
+```sh
+BUILD_TOOLCHAIN=/path/to/fs ./build.sh check
+```
+
+Optional amd64 host container (requires Docker and a separately acquired legacy compiler):
+
+```sh
+docker build --platform linux/amd64 -t drobo-minidlna-builder -f docker/Dockerfile .
+docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  -v "$PWD:/workspace" -v /path/to/fs:/opt/drobo-toolchain:ro \
+  drobo-minidlna-builder check
+```
+
+Source downloads use HTTPS and fail closed until trusted SHA-256 values are entered in `sources.sha256`. For isolated historical research only, `ALLOW_UNVERIFIED_SOURCES=1` permits unpinned sources; do not distribute or deploy that output. Once checksums and toolchain are verified, run `./build.sh all` (or container command `all`).
+
+No legacy toolchain is bundled and no actual cross-build has yet been validated. The host container is a proposed build environment, not a verified firmware SDK. ELF checks only test architecture attributes; compare interpreter, library versions and kernel requirements to the real NAS before installation.
 
 See [ROADMAP.md](ROADMAP.md) for acceptance gates and planned work.
 
