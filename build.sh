@@ -9,6 +9,12 @@ set -o nounset
 set -o pipefail
 # expand aliases
 shopt -s expand_aliases
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+ROOT="$(pwd -P)"
+[[ "$ROOT" != /mnt/DroboFS && "$ROOT" != /mnt/DroboFS/* ]] || { echo "Refusing live Drobo path" >&2; exit 1; }
+for path in target target/stage target/stage/minidlna target/install download; do
+  [[ ! -L "$path" ]] || { echo "Refusing symlink: $path" >&2; exit 1; }
+done
 # print trace
 set -o xtrace
 
@@ -22,112 +28,51 @@ exec 1> >(tee -a "${logfile}")
 exec 2> >(tee -a "${logfile}" >&2)
 
 ### environment setup ###
+export NAME=minidlna
+export RUNTIME_DIR=/mnt/DroboFS/Shares/DroboApps/minidlna
+export DEST="${ROOT}/target/stage/${NAME}"
 source crosscompile.sh
-export NAME="$(basename ${PWD})"
-export DEST="/mnt/DroboFS/Shares/DroboApps/${NAME}"
 export DEPS="${PWD}/target/install"
 export CFLAGS="${CFLAGS:-} -Os -fPIC"
 export CXXFLAGS="${CXXFLAGS:-} ${CFLAGS}"
 export CPPFLAGS="-I${DEPS}/include"
-export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,${DEST}/lib -L${DEST}/lib"
-alias make="make -j8 V=1 VERBOSE=1"
+export LDFLAGS="-Wl,-rpath,${RUNTIME_DIR}/lib -Wl,-rpath-link,${DEST}/lib -L${DEST}/lib"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="${DEST}/lib/pkgconfig:${DEPS}/lib/pkgconfig:${DEPS}/share/pkgconfig"
+JOBS="${JOBS:-4}"
+[[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || exit 1
+alias make='make -j"$JOBS" V=1 VERBOSE=1'
 
-### support functions ###
-# Download a TAR file and unpack it, removing old files.
-# $1: file
-# $2: url
-# $3: folder
-_download_tar() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  [[   -d "target/${3}" ]]   && rm -vfr "target/${3}"
-  [[ ! -d "target/${3}" ]]   && tar -xvf "download/${1}" -C target
-  return 0
+# Source verification: fail closed unless explicitly exploratory.
+_download() {
+  local file="$1" url="$2" folder="$3" digest tmp
+  [[ "$file" =~ ^[A-Za-z0-9._+-]+$ && "$folder" =~ ^[A-Za-z0-9._+-]+$ ]] || return 1
+  [[ "$file" != . && "$file" != .. && "$folder" != . && "$folder" != .. ]] || return 1
+  digest="$(awk -v f="$file" '$2==f {print $1}' sources.sha256)"
+  if [[ ! "$digest" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    [[ "${ALLOW_UNVERIFIED_SOURCES:-0}" == 1 ]] || { echo "Missing trusted SHA256: $file" >&2; return 1; }
+    echo "WARNING: unverified source: $file" >&2
+    digest=""
+  fi
+  mkdir -p download target
+  [[ ! -L "download/$file" ]] || return 1
+  if [[ ! -f "download/$file" ]]; then
+    tmp="$(mktemp download/.partial.XXXXXX)"
+    if ! curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 --output "$tmp" "$url"; then
+      rm -f -- "$tmp"; return 1
+    fi
+    if [[ -n "$digest" ]] && ! printf '%s  %s\n' "$digest" "$tmp" | sha256sum -c -; then
+      rm -f -- "$tmp"; return 1
+    fi
+    mv -- "$tmp" "download/$file"
+  fi
+  if [[ -n "$digest" ]]; then printf '%s  %s\n' "$digest" "download/$file" | sha256sum -c -; fi
+  rm -rf -- "target/$folder"
+  tar -xf "download/$file" -C target --no-same-owner --no-same-permissions
+  [[ -d "target/$folder" && ! -L "target/$folder" ]]
 }
-
-# Download a TGZ file and unpack it, removing old files.
-# $1: file
-# $2: url
-# $3: folder
-_download_tgz() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  [[   -d "target/${3}" ]]   && rm -vfr "target/${3}"
-  [[ ! -d "target/${3}" ]]   && tar -zxvf "download/${1}" -C target
-  return 0
-}
-
-# Download a BZ2 file and unpack it, removing old files.
-# $1: file
-# $2: url
-# $3: folder
-_download_bz2() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  [[   -d "target/${3}" ]]   && rm -vfr "target/${3}"
-  [[ ! -d "target/${3}" ]]   && tar -jxvf "download/${1}" -C target
-  return 0
-}
-
-# Download a XZ file and unpack it, removing old files.
-# $1: file
-# $2: url
-# $3: folder
-_download_xz() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  [[   -d "target/${3}" ]]   && rm -vfr "target/${3}"
-  [[ ! -d "target/${3}" ]]   && tar -Jxvf "download/${1}" -C target
-  return 0
-}
-
-# Download a DroboApp and unpack it, removing old files.
-# $1: file
-# $2: url
-# $3: folder
-_download_app() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  [[   -d "target/${3}" ]]   && rm -vfr "target/${3}"
-  mkdir -p "target/${3}"
-  tar -zxvf "download/${1}" -C "target/${3}"
-  return 0
-}
-
-# Clone last commit of a single branch from git, removing old files.
-# $1: branch
-# $2: folder
-# $3: url
-_download_git() {
-  [[ ! -d "target" ]]        && mkdir -p "target"
-  [[   -d "target/${2}" ]]   && rm -vfr "target/${2}"
-  [[ ! -d "target/${2}" ]]   && git clone --branch "${1}" --single-branch --depth 1 "${3}" "target/${2}"
-  return 0
-}
-
-# Download a file, overwriting existing.
-# $1: file
-# $2: url
-_download_file() {
-  [[ ! -d "download" ]]      && mkdir -p "download"
-  [[ ! -f "download/${1}" ]] && wget -O "download/${1}" "${2}"
-  return 0
-}
-
-# Download a file in a specific folder, overwriting existing.
-# $1: file
-# $2: url
-# $3: folder
-_download_file_in_folder() {
-  [[ ! -d "download/${3}" ]]      && mkdir -p "download/${3}"
-  [[ ! -f "download/${3}/${1}" ]] && wget -O "download/${3}/${1}" "${2}"
-  return 0
-}
+_download_tgz() { _download "$@"; }
+_download_xz() { _download "$@"; }
 
 # Create the DroboApp tgz file.
 _create_tgz() {
@@ -138,30 +83,37 @@ _create_tgz() {
   fi
 
   pushd "${DEST}"
-  tar --verbose --create --numeric-owner --owner=0 --group=0 --gzip --file "${FILE}" *
+  tar --sort=name --mtime="@${SOURCE_DATE_EPOCH:-0}" --numeric-owner --owner=0 --group=0 -cf - . | gzip -n > "${FILE}.tmp"
+  mv "${FILE}.tmp" "${FILE}"
+  (cd "$ROOT" && sha256sum minidlna.tgz > minidlna.tgz.sha256)
   popd
 }
 
 # Package the DroboApp
 _package() {
-  mkdir -p "${DEST}"
-  [[ -d "src/dest" ]] && cp -vafR "src/dest"/* "${DEST}"/
+  [[ -f "$DEST/sbin/minidlnad" && ! -L "$DEST/sbin/minidlnad" ]] || { echo "No staged executable" >&2; return 1; }
+  cp -a src/dest/. "$DEST/"
+  # Normalize libtool build-time RPATH in all dynamic ELF files.
+  while IFS= read -r -d '' file; do
+    if readelf -h "$file" >/dev/null 2>&1 && readelf -d "$file" 2>/dev/null | grep -E 'NEEDED|RPATH|RUNPATH' >/dev/null; then
+      patchelf --force-rpath --set-rpath "$RUNTIME_DIR/lib" "$file"
+    fi
+  done < <(find "$DEST" -type f -print0)
+  bash scripts/verify-binary.sh "$DEST/sbin/minidlnad"
   find "${DEST}" -name "._*" -print -delete
   _create_tgz
 }
 
 # Remove all compiled files.
 _clean() {
-  rm -vfr "${DEPS}"
-  rm -vfr "${DEST}"
-  rm -vfr target/*
+  rm -rf -- target
+  rm -f -- minidlna.tgz minidlna.tgz.sha256
 }
 
 # Removes all files created during the build.
 _dist_clean() {
   _clean
-  rm -vf logfile*
-  rm -vfr download/*
+  rm -rf -- download
 }
 
 ### application-specific functions ###
@@ -171,6 +123,8 @@ case "${1:-}" in
   clean)     _clean ;;
   distclean) _dist_clean ;;
   package)   _package ;;
-  "")        _build ;;
-  *)         _build_${1} ;;
+  check)     bash scripts/check-toolchain.sh ;;
+  ""|all)    bash scripts/check-toolchain.sh; mkdir -p "$DEST/lib" "$DEPS"; _build ;;
+  zlib|libuuid|sqlite|libexif|libjpeg|libid3tag|libogg|libvorbis|flac|ffmpeg|minidlna) bash scripts/check-toolchain.sh; mkdir -p "$DEST/lib" "$DEPS"; "_build_$1" ;;
+  *) echo "Unknown command" >&2; exit 1 ;;
 esac

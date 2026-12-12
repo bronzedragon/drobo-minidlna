@@ -1,9 +1,9 @@
 export DROBO="fs"
-export TOOLCHAIN=~/xtools/toolchain/${DROBO}
+export TOOLCHAIN="${BUILD_TOOLCHAIN:-$HOME/xtools/toolchain/fs}"
 export ARCH="armv5te"
-export HOST="arm-none-linux-gnueabi"
-export PATH="${TOOLCHAIN}/bin:~/bin:$PATH"
-export CFLAGS="-march=${ARCH} -mtune=arm926ej-s"
+export HOST="${BUILD_HOST:-arm-none-linux-gnueabi}"
+export PATH="${TOOLCHAIN}/bin:$PATH"
+export CFLAGS="-march=${ARCH} -mtune=arm926ej-s -mfloat-abi=soft"
 export CXXFLAGS="${CFLAGS}"
 export CC="${TOOLCHAIN}/bin/${HOST}-gcc"
 export CXX="${TOOLCHAIN}/bin/${HOST}-g++"

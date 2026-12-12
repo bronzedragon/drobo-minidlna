@@ -1,0 +1,3 @@
+# SHA-256 filename (two whitespace-separated columns)
+# No trusted hashes verified yet; normal builds fail closed.
+# ALLOW_UNVERIFIED_SOURCES=1 is for isolated historical research only.

@@ -3,7 +3,7 @@ _build_zlib() {
 local VERSION="1.2.8"
 local FOLDER="zlib-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://zlib.net/${FILE}"
+local URL="https://zlib.net/fossils/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -19,7 +19,7 @@ _build_libuuid() {
 local VERSION="1.42.12"
 local FOLDER="e2fsprogs-libs-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://sourceforge.net/projects/e2fsprogs/files/e2fsprogs/v${VERSION}/${FILE}"
+local URL="https://sourceforge.net/projects/e2fsprogs/files/e2fsprogs/v${VERSION}/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -36,7 +36,7 @@ _build_sqlite() {
 local VERSION="3080801"
 local FOLDER="sqlite-autoconf-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://sqlite.org/$(date +%Y)/${FILE}"
+local URL="https://www.sqlite.org/2015/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -51,7 +51,7 @@ _build_libexif() {
 local VERSION="0.6.21"
 local FOLDER="libexif-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://sourceforge.net/projects/libexif/files/libexif/${VERSION}/${FILE}"
+local URL="https://sourceforge.net/projects/libexif/files/libexif/${VERSION}/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -66,7 +66,7 @@ _build_libjpeg() {
 local VERSION="9a"
 local FOLDER="jpeg-${VERSION}"
 local FILE="jpegsrc.v${VERSION}.tar.gz"
-local URL="http://www.ijg.org/files/${FILE}"
+local URL="https://www.ijg.org/files/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -81,7 +81,7 @@ _build_libid3tag() {
 local VERSION="0.15.1b"
 local FOLDER="libid3tag-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://sourceforge.net/projects/mad/files/libid3tag/${VERSION}/${FILE}"
+local URL="https://sourceforge.net/projects/mad/files/libid3tag/${VERSION}/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -96,7 +96,7 @@ _build_libogg() {
 local VERSION="1.3.2"
 local FOLDER="libogg-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://downloads.xiph.org/releases/ogg/${FILE}"
+local URL="https://downloads.xiph.org/releases/ogg/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -111,7 +111,7 @@ _build_libvorbis() {
 local VERSION="1.3.4"
 local FOLDER="libvorbis-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://downloads.xiph.org/releases/vorbis/${FILE}"
+local URL="https://downloads.xiph.org/releases/vorbis/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -126,7 +126,7 @@ _build_flac() {
 local VERSION="1.3.1"
 local FOLDER="flac-${VERSION}"
 local FILE="${FOLDER}.tar.xz"
-local URL="http://sourceforge.net/projects/flac/files/flac-src/${FILE}"
+local URL="https://sourceforge.net/projects/flac/files/flac-src/${FILE}"
 
 _download_xz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
@@ -141,11 +141,11 @@ _build_ffmpeg() {
 local VERSION="2.5.3"
 local FOLDER="ffmpeg-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://www.ffmpeg.org/releases/${FILE}"
+local URL="https://www.ffmpeg.org/releases/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
-./configure --enable-cross-compile --cross-prefix="${HOST}-" --prefix="${DEPS}" --libdir="${DEST}/lib" --shlibdir="${DEST}/lib" --arch="arm" --target-os=linux --enable-shared --disable-static --enable-rpath --enable-small --enable-zlib --disable-debug --disable-programs \
+./configure --enable-cross-compile --cross-prefix="${HOST}-" --prefix="${DEPS}" --libdir="${DEST}/lib" --shlibdir="${DEST}/lib" --arch="arm" --cpu=arm926ej-s --target-os=linux --extra-cflags="$CFLAGS" --enable-shared --disable-static --disable-rpath --enable-small --enable-zlib --disable-debug --disable-programs \
   --disable-armv6 --disable-armv6t2 --disable-vfp --disable-neon
 make
 make install
@@ -157,7 +157,7 @@ _build_minidlna() {
 local VERSION="1.1.4"
 local FOLDER="minidlna-${VERSION}"
 local FILE="${FOLDER}.tar.gz"
-local URL="http://sourceforge.net/projects/minidlna/files/minidlna/${VERSION}/${FILE}"
+local URL="https://sourceforge.net/projects/minidlna/files/minidlna/${VERSION}/${FILE}"
 
 _download_tgz "${FILE}" "${URL}" "${FOLDER}"
 pushd "target/${FOLDER}"
